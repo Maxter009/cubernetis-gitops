@@ -9,6 +9,9 @@ Write-Host "`n== 1/4 Images bauen ==" -ForegroundColor Cyan
 docker build -q -t cubernetis/device-app:10 --build-arg APP_VERSION=10 --build-arg APP_COLOR=blue  "$Root\app"
 docker build -q -t cubernetis/device-app:11 --build-arg APP_VERSION=11 --build-arg APP_COLOR=green "$Root\app"
 docker build -q -t cubernetis/device-simulator:1 "$Root\simulator"
+docker build -q -t cubernetis/ws-app:10 --build-arg APP_VERSION=10 --build-arg APP_COLOR=blue  "$Root\ws-app"
+docker build -q -t cubernetis/ws-app:11 --build-arg APP_VERSION=11 --build-arg APP_COLOR=green "$Root\ws-app"
+docker build -q -t cubernetis/ws-simulator:1 "$Root\ws-simulator"
 
 Write-Host "`n== 2/4 ArgoCD installieren ==" -ForegroundColor Cyan
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f - | Out-Null
@@ -36,3 +39,4 @@ Write-Host "`nFertig." -ForegroundColor Green
 Write-Host "  ArgoCD-UI:            https://localhost:8443   (User: admin / Passwort: $pw)"
 Write-Host "  Dashboard env-argocd:   http://localhost:8081"
 Write-Host "  Dashboard env-rollouts: http://localhost:8082"
+Write-Host "  Dashboard env-rolling:  http://localhost:8083"

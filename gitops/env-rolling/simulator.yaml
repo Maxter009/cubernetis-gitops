@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ws-simulator
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ws-simulator}
+  template:
+    metadata:
+      labels: {app: ws-simulator}
+    spec:
+      containers:
+        - name: simulator
+          image: cubernetis/ws-simulator:1
+          imagePullPolicy: Never
+          env:
+            - {name: TARGET_URL, value: "ws://ws-app.env-rolling.svc:80/ws"}
+            - {name: DEVICES, value: "20"}
+            - {name: SESSION_MIN, value: "20"}
+            - {name: SESSION_MAX, value: "180"}
+            - {name: ENV_NAME, value: "env-rolling"}
+            - {name: STRATEGY, value: "GitOps + ArgoCD - Rolling Update mit WebSocket-Drain (max. 2 min je Sitzung)"}
+          ports: [{containerPort: 8080, name: http}]
+          resources:
+            requests: {cpu: 20m, memory: 48Mi}
+            limits: {memory: 128Mi}
+---
+# -> http://localhost:8083
+apiVersion: v1
+kind: Service
+metadata:
+  name: ws-dashboard
+spec:
+  type: LoadBalancer
+  selector: {app: ws-simulator}
+  ports:
+    - {name: http, port: 8083, targetPort: http}

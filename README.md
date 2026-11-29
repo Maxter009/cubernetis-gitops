@@ -45,6 +45,29 @@ scripts/        Setup und Szenario-Schritte (ändern Git, committen, pushen)
 
 Freigeben geht auch in der ArgoCD-UI: App `env-rollouts` öffnen, auf den Rollout `device-app` klicken, im Menü (⋮) **Resume** wählen. Mit **Promote-Full** springt der Rollout direkt auf 100 %, mit **Abort** wird er abgebrochen.
 
+## Szenario C: Rolling Update mit WebSocket-Drain (nur ArgoCD)
+
+Umgebung `env-rolling`, Dashboard unter http://localhost:8083. Die App `ws-app` hält WebSocket-Sitzungen von 20 Geräten. Jede Sitzung dauert höchstens 2 Minuten.
+
+```powershell
+.\scripts\c1-rolling-starten.ps1   # Image-Tag v11: neue Pods neben den alten, Wechsel erst wenn alle bereit sind
+.\scripts\c-status.ps1             # Pods, Terminating-Zustand und Drain-Meldungen der alten Pods
+.\scripts\c-reset.ps1              # zurück auf v10 (ebenfalls unterbrechungsfrei)
+```
+
+So greift der Ablauf ineinander:
+
+| Baustein | Einstellung | Wirkung |
+|---|---|---|
+| `maxSurge: 100%`, `maxUnavailable: 0` | Deployment | Alle neuen Pods starten zusätzlich. Die alten bleiben aktiv, bis alle neuen bereit sind. |
+| `readinessProbe` + `minReadySeconds: 5` | Deployment | Ein neuer Pod zählt erst als bereit, wenn er wirklich antwortet. |
+| Pod wird `Terminating` | Kubernetes | Der Pod fällt sofort aus den Service-Endpoints. Neue Verbindungen gehen nur an v11, bestehende bleiben bestehen. |
+| `preStop: sleep 10s` | Deployment | Zeit, bis alle Nodes die Endpoint-Änderung kennen, bevor die App SIGTERM bekommt. |
+| SIGTERM-Handler | App | Die App nimmt nichts Neues an und wartet, bis alle Sitzungen regulär enden (max. 120 s). Dann beendet sie sich. |
+| `terminationGracePeriodSeconds: 150` | Deployment | 10 s preStop + 130 s Drain + Reserve. Erst danach würde Kubernetes hart beenden. |
+
+Der Nachweis steht im Dashboard: Die Kachel „Abbrüche durch Deployment“ muss während des Updates bei **0** bleiben. Ein alter Pod wird als „läuft aus (Drain)“ angezeigt, bis seine letzte Sitzung endet.
+
 ## Kernunterschied
 
 - **ArgoCD allein** kennt nur Soll und Ist. Ein Commit wird vollständig angewendet. Blue/Green ist hier ein Umschalten des Selectors: Alle Geräte wechseln im selben Moment, und das Risiko trifft alle gleichzeitig.

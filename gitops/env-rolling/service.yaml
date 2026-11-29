@@ -1,0 +1,11 @@
+# Ein Service fuer alle ws-app-Pods. Terminierende Pods fallen automatisch aus den
+# Endpoints, damit gehen neue WebSocket-Verbindungen nur an bereite (neue) Pods.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ws-app
+spec:
+  selector:
+    app: ws-app
+  ports:
+    - {name: http, port: 80, targetPort: http}

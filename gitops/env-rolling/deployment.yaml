@@ -1,0 +1,56 @@
+# Rolling Update mit Graceful Drain fuer WebSocket-Verbindungen (nur ArgoCD, Standard-Deployment).
+#
+# Ablauf bei neuem Image-Tag:
+#  1. maxSurge 100 %: alle 4 neuen Pods (v11) starten NEBEN den alten, die alte Version bleibt aktiv.
+#  2. maxUnavailable 0: erst wenn alle neuen Pods bereit sind (Readiness + minReadySeconds),
+#     werden die alten Pods abgebaut. Das ist der Wechsel.
+#  3. Alter Pod wird "Terminating": Kubernetes nimmt ihn sofort aus den Service-Endpoints,
+#     neue Verbindungen gehen nur noch an v11. Bestehende TCP/WebSocket-Verbindungen bleiben
+#     bestehen (conntrack), solange der Prozess lebt.
+#  4. preStop-Pause 10 s: Zeit, bis alle Nodes die Endpoint-Aenderung kennen.
+#  5. SIGTERM: die App nimmt nichts Neues mehr an und wartet, bis alle Sitzungen regulaer
+#     enden (max. 120 s je Sitzung). Danach beendet sie sich, und der Pod verschwindet.
+#  6. terminationGracePeriodSeconds 150 = 10 s preStop + 130 s Drain + 10 s Reserve.
+#     Erst danach wuerde Kubernetes hart beenden (SIGKILL).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ws-app
+  labels: {app: ws-app}
+spec:
+  replicas: 4
+  revisionHistoryLimit: 3
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 100%
+      maxUnavailable: 0
+  selector:
+    matchLabels: {app: ws-app}
+  template:
+    metadata:
+      labels: {app: ws-app}
+    spec:
+      terminationGracePeriodSeconds: 150
+      containers:
+        - name: app
+          image: cubernetis/ws-app:10
+          imagePullPolicy: Never
+          env:
+            - {name: MAX_SESSION_SECONDS, value: "120"}
+            - {name: DRAIN_TIMEOUT_SECONDS, value: "130"}
+          ports: [{containerPort: 8080, name: http}]
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 2
+            failureThreshold: 1
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          lifecycle:
+            preStop:
+              sleep: {seconds: 10}
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+            limits: {memory: 96Mi}
