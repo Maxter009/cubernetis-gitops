@@ -35,7 +35,7 @@ spec:
       terminationGracePeriodSeconds: 150
       containers:
         - name: app
-          image: cubernetis/ws-app:11
+          image: cubernetis/ws-app:10
           imagePullPolicy: Never
           env:
             - {name: MAX_SESSION_SECONDS, value: "120"}
