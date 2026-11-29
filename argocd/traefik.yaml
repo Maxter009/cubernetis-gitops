@@ -1,0 +1,49 @@
+# Traefik als Ingress-Controller, ausgerollt per GitOps: ArgoCD rendert das offizielle
+# Helm-Chart direkt (kein lokales Helm noetig). Die Werte stehen hier im Git.
+#
+# Erreichbar von aussen: http://localhost:8090  (Docker Desktop LoadBalancer)
+# Im Cluster:            http://traefik.traefik.svc:8090
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://traefik.github.io/charts
+    chart: traefik
+    targetRevision: 42.3.2        # Traefik v3.7.17 - fest gepinnt
+    helm:
+      valuesObject:
+        deployment:
+          replicas: 1
+          # Traefik selbst darf beim Neustart laufende WebSockets nicht kappen:
+          # graceTimeOut (140 s) + Reserve
+          terminationGracePeriodSeconds: 160
+        ingressClass:
+          enabled: true
+          isDefaultClass: true
+        ingressRoute:
+          dashboard:
+            enabled: false
+        ports:
+          web:
+            exposedPort: 8090
+            transport:
+              respondingTimeouts:
+                readTimeout: "0s"     # kein Lese-Limit: WebSockets laufen bis zu 2 min
+                writeTimeout: "0s"
+                idleTimeout: "180s"
+              lifeCycle:
+                requestAcceptGraceTimeout: "10s"  # nach SIGTERM noch 10 s neue Anfragen annehmen
+                graceTimeOut: "140s"              # offene Verbindungen bis zu 140 s auslaufen lassen
+          websecure:
+            expose:
+              default: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: traefik
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

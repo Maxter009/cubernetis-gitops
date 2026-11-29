@@ -15,12 +15,12 @@ spec:
           image: cubernetis/ws-simulator:1
           imagePullPolicy: Never
           env:
-            - {name: TARGET_URL, value: "ws://ws-app.env-rolling.svc:80/ws"}
+            - {name: TARGET_URL, value: "ws://traefik.traefik.svc:8090/ws"}   # ueber den Ingress
             - {name: DEVICES, value: "20"}
             - {name: SESSION_MIN, value: "20"}
             - {name: SESSION_MAX, value: "180"}
             - {name: ENV_NAME, value: "env-rolling"}
-            - {name: STRATEGY, value: "GitOps + ArgoCD - Rolling Update mit WebSocket-Drain (max. 2 min je Sitzung)"}
+            - {name: STRATEGY, value: "GitOps + ArgoCD - Rolling Update mit WebSocket-Drain ueber Traefik-Ingress (max. 2 min je Sitzung)"}
           ports: [{containerPort: 8080, name: http}]
           resources:
             requests: {cpu: 20m, memory: 48Mi}

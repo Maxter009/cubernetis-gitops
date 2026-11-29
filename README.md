@@ -49,6 +49,8 @@ Freigeben geht auch in der ArgoCD-UI: App `env-rollouts` öffnen, auf den Rollou
 
 Umgebung `env-rolling`, Dashboard unter http://localhost:8083. Die App `ws-app` hält WebSocket-Sitzungen von 20 Geräten. Jede Sitzung dauert höchstens 2 Minuten.
 
+Die Geräte verbinden sich wie in echt über einen Ingress: Gerät → Traefik (`ws://…:8090/ws`) → Service `ws-app` → Pods. Traefik wird per ArgoCD aus dem offiziellen Helm-Chart installiert (`argocd/traefik.yaml`). Es hat keinen Lese-Timeout, damit WebSockets bis zu 2 Minuten offen bleiben können. Bei einem eigenen Neustart lässt Traefik offene Verbindungen bis zu 140 s auslaufen. Von außen ist der Ingress unter http://localhost:8090/ws erreichbar.
+
 ```powershell
 .\scripts\c1-rolling-starten.ps1   # Image-Tag v11: neue Pods neben den alten, Wechsel erst wenn alle bereit sind
 .\scripts\c-status.ps1             # Pods, Terminating-Zustand und Drain-Meldungen der alten Pods

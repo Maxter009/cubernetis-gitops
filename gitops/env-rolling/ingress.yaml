@@ -1,0 +1,19 @@
+# Geraete kommen ueber den Ingress (Traefik) wie in einer echten Umgebung:
+#   Geraet -> Traefik (ws://.../ws) -> Service ws-app -> Pods
+# Traefik liest die EndpointSlices des Service selbst: Ein Pod im Zustand "Terminating"
+# bekommt keine neuen Verbindungen mehr, bereits weitergeleitete WebSockets bleiben offen.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ws-app
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /ws
+            pathType: Prefix
+            backend:
+              service:
+                name: ws-app
+                port: {name: http}

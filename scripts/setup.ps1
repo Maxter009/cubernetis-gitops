@@ -30,7 +30,8 @@ kubectl -n argocd rollout status deployment/argocd-server --timeout=300s
 kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=300s
 kubectl -n argo-rollouts rollout status deployment/argo-rollouts --timeout=300s
 
-Write-Host "`n== 4/4 Umgebungen (ArgoCD-Applications) anlegen ==" -ForegroundColor Cyan
+Write-Host "`n== 4/4 Traefik-Ingress und Umgebungen (ArgoCD-Applications) anlegen ==" -ForegroundColor Cyan
+kubectl apply -f "$Root\argocd\traefik.yaml"
 kubectl apply -f "$Root\argocd\applications.yaml"
 
 $pw = kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}'
